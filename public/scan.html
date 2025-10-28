@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Scan Event QR</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="main.js"></script>
+</head>
+<body>
+  <div class="card">
+    <h2>Scan Event QR</h2>
+    <div class="subtle">Point your camera at the event sign. We'll take you to check-in for that event.</div>
+
+    <div id="reader" style="width:300px;max-width:100%;margin:1rem auto;border-radius:12px;overflow:hidden;border:1px solid rgb(255 255 255 / .07);"></div>
+
+    <div class="status-box" id="scanResult">Waiting for QR...</div>
+  </div>
+
+  <script>
+    function onScanSuccess(decodedText, decodedResult) {
+      scanResult.textContent = "Found event link:\\n" + decodedText + "\\nLoading...";
+      window.location = decodedText;
+    }
+    function onScanError(errorMessage) {
+      // ignore noisy read errors
+    }
+
+    const html5QrCode = new Html5Qrcode("reader");
+    Html5Qrcode.getCameras().then(cameras => {
+      if (cameras && cameras.length) {
+        html5QrCode.start(
+          cameras[0].id,
+          { fps: 10, qrbox: 200 },
+          onScanSuccess,
+          onScanError
+        );
+      } else {
+        scanResult.textContent = "No camera found on this device.";
+      }
+    }).catch(err=>{
+      scanResult.textContent = "Camera access blocked. Please allow camera.";
+    });
+  </script>
+</body>
+</html>

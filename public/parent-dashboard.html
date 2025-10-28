@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Your Players</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="main.js"></script>
+</head>
+<body>
+  <div class="card">
+    <h2>Your Players</h2>
+    <div class="subtle">These are the players linked to your account.</div>
+    <div class="list-block" id="players"></div>
+  </div>
+
+  <div class="card" id="eventCard" style="display:none;">
+    <h2 id="eventName">Event</h2>
+    <div class="subtle" id="eventMeta"></div>
+
+    <label>Choose Player
+      <select id="playerSelect"></select>
+    </label>
+
+    <button class="btn" id="checkInBtn">Check IN</button>
+    <button class="btn" id="checkOutBtn" style="background:#334155;color:#fff;box-shadow:none;">Check OUT</button>
+
+    <div class="status-box" id="status"></div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(location.search);
+    const eventId = urlParams.get("eventId");
+
+    async function init() {
+      const me = await getJSON("/api/parent/me");
+      if (me.error) {
+        location.href = "index.html" + (eventId ? ("?eventId="+encodeURIComponent(eventId)) : "");
+        return;
+      }
+
+      players.innerHTML = (me.players||[]).map(p => `
+        <div class="log-row">
+          <div>
+            <strong>${p.playerName}</strong><br/>
+            <small>Age ${p.age} ${p.teamName ? ("| " + p.teamName) : ""}</small>
+          </div>
+        </div>
+      `).join("") || `
+        <div class="log-row"><div><small>No players yet.</small></div></div>
+      `;
+
+      if (eventId) {
+        playerSelect.innerHTML = (me.players||[]).map(p => `
+          <option value="${p.playerName}">${p.playerName}</option>
+        `).join("");
+
+        const evInfo = await getJSON("/api/event/" + eventId);
+        if (!evInfo.error) {
+          eventName.textContent = evInfo.eventName;
+          eventMeta.textContent = evInfo.archived ? "This event is archived." : "Live event check-in.";
+          eventCard.style.display = "block";
+        }
+      }
+    }
+
+    async function doCheck(action) {
+      const out = await postJSON("/api/check", {
+        eventId,
+        playerName: playerSelect.value,
+        action
+      });
+      if (out.ok) {
+        status.textContent =
+          `${action} recorded for ${playerSelect.value} at ${fmtTime(out.log.timestamp)}.`;
+      } else {
+        status.textContent = "Error: " + (out.error || "failed");
+      }
+    }
+
+    checkInBtn.onclick = () => doCheck("IN");
+    checkOutBtn.onclick = () => doCheck("OUT");
+
+    init();
+  </script>
+</body>
+</html>

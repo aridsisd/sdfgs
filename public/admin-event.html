@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Event Details</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="main.js"></script>
+</head>
+<body>
+  <div class="card">
+    <div class="row-space">
+      <div>
+        <h2 id="evName">Event</h2>
+        <div class="subtle" id="evMeta"></div>
+      </div>
+      <div>
+        <button class="small-btn" id="backBtn">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Parent Check-In QR</h3>
+    <div class="subtle">Parents scan this to sign in/out players for THIS event only.</div>
+
+    <div style="margin-top:1rem; text-align:center;">
+      <img id="qrImg" class="qr-img" />
+      <div style="font-size:.75rem;word-break:break-all;margin-top:.5rem;color:var(--text-dim);line-height:1.3;">
+        <span id="qrUrl"></span>
+      </div>
+
+      <div style="margin-top:1rem;">
+        <button class="small-btn accent" id="openCheckinBtn">Open Check-In Page</button>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem;">
+      <button class="btn" id="downloadCsvBtn">Download Excel/CSV Logs</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Recent Check-Ins / Outs</h3>
+    <div class="list-block" id="logs"></div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(location.search);
+    const eventId = urlParams.get("eventId");
+
+    async function loadEvent(){
+      const data = await getJSON("/api/admin/events/" + eventId);
+      if(data.error){
+        alert("Admin not logged in");
+        location.href = "admin-login.html";
+        return;
+      }
+
+      evName.textContent = data.event.eventName;
+      evMeta.textContent = "ID " + data.event.id + " • " +
+        new Date(data.event.createdAt).toLocaleString() +
+        (data.event.archived ? " • ARCHIVED" : "");
+
+      qrImg.src = data.qrDataURL;
+      qrUrl.textContent = data.checkinURL;
+
+      logs.innerHTML = data.logs.map(l => `
+        <div class="log-row">
+          <div>
+            <strong>${l.playerName}</strong> ${l.action}<br/>
+            <small>${l.parentName}</small>
+          </div>
+          <div style="text-align:right;">
+            <small>${fmtTime(l.timestamp)}</small>
+          </div>
+        </div>
+      `).join("") || `
+        <div class="log-row">
+          <div>
+            <small>No check-ins yet.</small>
+          </div>
+        </div>
+      `;
+
+      openCheckinBtn.onclick = () => {
+        window.open(data.checkinURL, "_blank");
+      };
+    }
+
+    downloadCsvBtn.onclick = () => {
+      window.location = "/api/admin/events/" + eventId + "/export";
+    };
+
+    backBtn.onclick = () => {
+      location.href = "admin-dashboard.html";
+    };
+
+    loadEvent();
+  </script>
+</body>
+</html>
